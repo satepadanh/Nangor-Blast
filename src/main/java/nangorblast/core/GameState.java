@@ -1,0 +1,9 @@
+package nangorblast.core;
+
+public enum GameState {
+    MENU,
+    PLAYING,
+    PAUSED,
+    WIN,
+    LOSE
+}
