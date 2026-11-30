@@ -7,6 +7,7 @@ import java.util.function.IntSupplier;
 import nangorblast.bomb.BombType;
 import nangorblast.core.GameState;
 import nangorblast.utils.Direction;
+import nangorblast.core.GameActions;
 
 public class InputHandler {
     private static final int ESCAPE = 27;
@@ -87,34 +88,5 @@ public class InputHandler {
             case 'm' -> game.returnToMenu();
             default -> { }
         }
-    }
-
-    /** Core implements these operations against the current session, including after restart. */
-    public interface GameActions {
-        GameState getState();
-
-        void startGame();
-
-        void showHowToPlay();
-
-        void exitGame();
-
-        void invalidMenuInput();
-
-        void movePlayer(Direction direction);
-
-        void placeBomb();
-
-        void selectBomb(BombType type);
-
-        void detonateRemoteBombs();
-
-        void pauseGame();
-
-        void resumeGame();
-
-        void restartGame();
-
-        void returnToMenu();
     }
 }
