@@ -1,4 +1,5 @@
 package nangorblast.core;
+import java.util.ArrayList;
 import java.util.List;
 import nangorblast.player.Player;
 import nangorblast.map.GameMap;
@@ -7,6 +8,7 @@ import nangorblast.bomb.Bomb;
 import nangorblast.bomb.Explosion;
 import nangorblast.powerups.PowerUp;
 import nangorblast.utils.Direction;
+import nangorblast.utils.Position;
 
 public class Game {
     private Player player;
@@ -14,8 +16,21 @@ public class Game {
     private List<Enemy> enemies;
     private List<Bomb> bomb;
     private List<Explosion> explosions;
-    private List<PowerUp> powerUps;
+    private final List<PowerUp> powerUps = new ArrayList<>();
     private int score;
     private double remainingTime;
 
+    void completePlayerMove(Position destination, Direction direction) {
+        player.moveTo(destination, direction);
+        collectPowerUpAt(destination);
+    }
+
+    private void collectPowerUpAt(Position position) {
+        for (PowerUp item : powerUps) {
+            if (item.isActive() && item.getPosition().equals(position)) {
+                item.apply(player);
+            }
+        }
+        powerUps.removeIf(item -> !item.isActive());
+    }
 }
