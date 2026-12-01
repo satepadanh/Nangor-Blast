@@ -33,4 +33,36 @@ public class Game {
         }
         powerUps.removeIf(item -> !item.isActive());
     }
+
+    public Player getPlayer() {
+        return player;
+    }
+
+    public GameMap getMap() {
+        return map;
+    }
+
+    public List<Enemy> getEnemies() {
+        return enemies;
+    }
+
+    public List<Bomb> getBombs() {
+        return bomb;
+    }
+
+    public List<Explosion> getExplosions() {
+        return explosions;
+    }
+
+    public List<PowerUp> getPowerUps() {
+        return powerUps;
+    }
+
+    public int getScore() {
+        return score;
+    }
+
+    public double getRemainingTime() {
+        return remainingTime;
+    }
 }
