@@ -1,18 +1,50 @@
 package nangorblast.ui;
 import nangorblast.core.Game;
 import java.util.List;
+import java.util.ArrayList;
 import nangorblast.utils.Position;
+import nangorblast.powerups.PowerUp;
 import nangorblast.powerups.PowerUpType;
+import nangorblast.map.GameMap;
+import nangorblast.map.Tile;
+import nangorblast.block.Block;
+import nangorblast.enemy.Enemy;
+import nangorblast.enemy.BossEnemy;
 
 public class GameRenderer {
     private Game game;
+
+    public GameRenderer(Game game) {
+        if (game == null) {
+            throw new IllegalArgumentException("Game cannot be null");
+        }
+        this.game = game;
+    }
 
     public void render() {
 
     }
 
     public void renderMap() {
-        // tunggu map
+        if (game.getMap() == null || game.getPlayer() == null) {
+            return;
+        }
+        Position playerPosition = game.getPlayer().getPosition();
+        List<Position> enemyPositions = new ArrayList<>();
+        Position bossPosition = null;
+        if (game.getEnemies() != null) {
+            for (Enemy enemy : game.getEnemies()) {
+                if (enemy == null || !enemy.isAlive()) {
+                    continue;
+                }
+                if (enemy instanceof BossEnemy) {
+                    bossPosition = enemy.getPosition();
+                } else {
+                    enemyPositions.add(enemy.getPosition());
+                }
+            }
+        }
+        renderMap(game.getMap(), playerPosition, enemyPositions, bossPosition, new ArrayList<>(), new ArrayList<>(), game.getPowerUps());
     }
 
     public void renderMap(char[][] grid) {
@@ -28,8 +60,17 @@ public class GameRenderer {
         }
     }
 
+    public void renderMap(GameMap map, Position playerPosition, List<Position> enemyPositions, Position bossPosition, List<Position> bombPositions, List<Position> explosionPositions, List<PowerUp> powerUps) {
+        char[][] baseGrid = createBaseGrid(map);
+        char[][] frame = buildFrame(baseGrid, playerPosition, enemyPositions, bossPosition, bombPositions, explosionPositions, powerUps);
+        renderMap(frame);
+    }
+
     public void renderHUD() {
-        // tunggu bagian game dan player
+        if (game == null || game.getPlayer() == null) {
+            return;
+        }
+        renderHUD(game.getPlayer().getLives(), game.getScore(), game.getRemainingTime(), game.getPlayer().getActiveBombs(), game.getPlayer().getBombCapacity());
     }
 
     public void renderHUD(int lives, int score, double remainingTime, int activeBombs, int bombCapacity) {
@@ -48,23 +89,22 @@ public class GameRenderer {
         System.out.flush();
     }
     
-
-private int getRenderPriority(char symbol) {
-    switch (symbol) {
-        case '*':
-            return 7;
-        case 'P':
-            return 6;
-        case 'B':
-            return 5;
-        case 'E':
-            return 4;
-        case 'o':
-            return 3;
-        case '+', 'f', 's', 'r', 'h':
-            return 2;
-        default:
-            return 1;
+    private int getRenderPriority(char symbol) {
+        switch (symbol) {
+            case '*':
+                return 7;
+            case 'P':
+                return 6;
+            case 'B':
+                return 5;
+            case 'E':
+                return 4;
+            case 'o':
+                return 3;
+            case '+', 'f', 's', 'r', 'h':
+                return 2;
+            default:
+                return 1;
         }
     }
     
@@ -95,13 +135,6 @@ private int getRenderPriority(char symbol) {
         return copy;
     }
 
-    public char[][] buildFrame(char[][] baseGrid, int playerX, int playerY) {
-        char[][] frame = copyGrid(baseGrid);
-        placeSymbol(frame, playerX, playerY, 'P');
-        return frame;
-    }
-
-
     private void addEntities(char[][] frame, List<Position> positions,char symbol) {
         if (positions == null) {
             return;
@@ -118,7 +151,7 @@ private int getRenderPriority(char symbol) {
         }
     }
 
-    public char[][] buildFrame(char[][] baseGrid, Position playerPosition, List<Position> enemyPositions, Position bossPosition, List<Position> bombPositions, List<Position> explosionPositions) {
+    public char[][] buildFrame(char[][] baseGrid, Position playerPosition, List<Position> enemyPositions, Position bossPosition, List<Position> bombPositions, List<Position> explosionPositions, List<PowerUp> powerUps) {
         char[][] frame = copyGrid(baseGrid);
         addEntities(frame, enemyPositions, 'E');
         addEntities(frame, bombPositions, 'o');
@@ -129,6 +162,7 @@ private int getRenderPriority(char symbol) {
             placeSymbol(frame, playerPosition.getX(), playerPosition.getY(), 'P');
         }
         addEntities(frame, explosionPositions, '*');
+        addPowerUps(frame, powerUps);
         return frame;
     }
 
@@ -159,4 +193,41 @@ private int getRenderPriority(char symbol) {
         placeSymbol(frame, position.getX(), position.getY(), getPowerUpSymbol(type));
     }
 
+
+    private void addPowerUps(char[][] frame, List<PowerUp> powerUps) {
+        if (powerUps == null) {
+            return;
+        }
+        for (PowerUp powerUp : powerUps) {
+            if (powerUp != null && powerUp.isActive()) {
+                addPowerUp(frame, powerUp.getPosition(), powerUp.getType());
+            }
+        }
+    }
+
+    public char[][] createBaseGrid(GameMap map) {
+        if (map == null) {
+            throw new IllegalArgumentException("Map cannot be null");
+        }
+        int width = map.getWidth();
+        int height = map.getHeight();
+        char[][] grid = new char[height][width];
+        for (int y = 0; y < height; y++) {
+            for (int x = 0; x < width; x++) {
+                Position pos = new Position(x, y);
+                Tile tile = map.getTile(pos);
+                if (tile == null) {
+                    grid[y][x] = ' ';
+                    continue;
+                }
+                char symbol = tile.getSymbol();
+                Block block = map.getBlockAt(pos);
+                if (block != null && block.isActive()) {
+                    symbol = block.getSymbol();
+                }
+                grid[y][x] = symbol;
+            }
+        }
+        return grid;
+    }
 }

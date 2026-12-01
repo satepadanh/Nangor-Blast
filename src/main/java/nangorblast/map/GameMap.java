@@ -31,12 +31,12 @@ public class GameMap {
     public int getWidth(){
         return tiles[0].length;
     }
-    public int getHeght(){
+    public int getHeight(){
         return tiles.length;
     }
 
     public boolean inBounds(Position p){
-        return p.getX() >= 0 && p.getX() < getWidth() && p.getY() >= 0 && p.getY() < getHeght();
+        return p.getX() >= 0 && p.getX() < getWidth() && p.getY() >= 0 && p.getY() < getHeight();
     }
 
     public Tile getTile(Position p){

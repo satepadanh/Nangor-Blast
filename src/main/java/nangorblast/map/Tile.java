@@ -28,6 +28,11 @@ public class Tile {
      public boolean hasBlock(){
         return block != null;
     }
+
+    public Block getBlock() {
+        return block;
+    }
+
      public boolean isExit(){
         return symbol == EXIT;
     }

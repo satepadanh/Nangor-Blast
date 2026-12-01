@@ -8,12 +8,10 @@ import java.util.List;
 import java.util.Set;
 import nangorblast.block.Block;
 import nangorblast.block.IndestructibleBlock;
-import nangorblast.exception.InvalidMapException;
 import nangorblast.utils.Direction;
 import nangorblast.utils.Position;
 
 public class MapValidator {
-    public class MapValidator {
     public static final int WIDTH = 14;
     public static final int HEIGHT = 10;
     public static final int ENEMY_SPAWN_COUNT = 5;
@@ -53,9 +51,9 @@ public class MapValidator {
         requireCount("titik spawn Boss (B)", bosses, 1);
         requireCount("pintu keluar (X)", exits, 1);
     }
-}
-//validasi gamemap 
-public void validateMap(GameMap map) throws InvalidMapException {
+
+    //validasi gamemap 
+    public void validateMap(GameMap map) throws InvalidMapException {
         validateSpawns(map);
         validatePaths(map);
     }
@@ -85,6 +83,7 @@ public void validateMap(GameMap map) throws InvalidMapException {
             }
         }
     }
+
      private void validatePaths(GameMap map) throws InvalidMapException {
         Set<Position> reachable = reachableFrom(map, map.getPlayerSpawn());
         if (!reachable.contains(map.getBossSpawn())) {
@@ -93,6 +92,7 @@ public void validateMap(GameMap map) throws InvalidMapException {
         if (!reachable.contains(map.getExitPosition())) {
             throw new InvalidMapException("Pintu keluar tidak dapat dijangkau dari titik spawn Player");
         }
+     }
     
     private Set<Position> reachableFrom(GameMap map, Position start) {
         Set<Position> visited = new HashSet<>();
