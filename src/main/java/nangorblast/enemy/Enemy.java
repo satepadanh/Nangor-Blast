@@ -29,7 +29,7 @@ public abstract class Enemy {
         return active && health > 0;
     }
 
-    public Position gePosition() {
+    public Position getPosition() {
         return position;
     }
 
