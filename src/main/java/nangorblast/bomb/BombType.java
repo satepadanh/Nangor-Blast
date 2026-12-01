@@ -1,7 +1,22 @@
 package nangorblast.bomb;
 
 public enum BombType {
-    NORMAL,
-    PUMPED,
-    REMOTE
+    NORMAL("Normal Bomb", 'o'),
+    PUMPED("Pumped Bomb", 'O'),
+    REMOTE("Remote Bomb", 'R');
+
+    private final String displayName;
+    private final char symbol;
+    BombType(String displayname, char symbol){
+        this.displayName = displayname;
+        this.symbol = symbol;
+    }
+
+    public String getDisplayName(){
+        return displayName;
+    }
+
+    public char getSymbol(){
+        return symbol;
+    }
 }
