@@ -6,13 +6,16 @@ import java.util.List;
 import java.util.Objects;
 import java.util.Set;
 import java.util.random.RandomGenerator;
+import nangorblast.block.Block;
 import nangorblast.block.DestructibleBlock;
 import nangorblast.player.Player;
 import nangorblast.map.GameMap;
 import nangorblast.enemy.Enemy;
 import nangorblast.bomb.Bomb;
+import nangorblast.bomb.BombType;
 import nangorblast.bomb.Explosion;
 import nangorblast.powerups.PowerUp;
+import nangorblast.powerups.PowerUpType;
 import nangorblast.utils.Direction;
 import nangorblast.utils.Position;
 
@@ -35,6 +38,7 @@ public class Game {
         this.map = Objects.requireNonNull(map, "map");
         this.player = new Player(map.getPlayerSpawn(), baseSpeed);
         this.remainingTime = 300;
+        powerUps.add(new PowerUp(new Position(2, 1), PowerUpType.REMOTE_DETONATOR));
     }
 
     public void updatePlayerTimers(double dt) {
@@ -119,6 +123,18 @@ public class Game {
             movementCooldown = 0;
             respawnPending = false;
         }
+    }
+
+    public boolean hitBlock(Position position, BombType type, RandomGenerator random) {
+        Block block = map.getBlockAt(position);
+        if (block == null || !block.onHit(type) || !map.removeBlock(position)) {
+            return false;
+        }
+
+        if (block instanceof DestructibleBlock destructible) {
+            spawnPowerUpFromBlock(position, destructible, random);
+        }
+        return true;
     }
 
     public void spawnPowerUpFromBlock(
