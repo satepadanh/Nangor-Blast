@@ -41,6 +41,11 @@ public class Game {
         powerUps.add(new PowerUp(new Position(2, 1), PowerUpType.REMOTE_DETONATOR));
     }
 
+    public void update(double dt) {
+        updatePlayerTimers(dt);
+        remainingTime = Math.max(0, remainingTime - dt);
+    }
+
     public void updatePlayerTimers(double dt) {
         player.update(dt);
         movementCooldown = Math.max(0, movementCooldown - dt);
