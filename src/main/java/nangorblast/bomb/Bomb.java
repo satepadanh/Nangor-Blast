@@ -9,5 +9,8 @@ public abstract class Bomb {
     protected int blastRange;
     protected double fuseTime;
     protected boolean active;
-    
+
+    public boolean occupies(Position tile) {
+        return active && tile.equals(position);
+    }
 }
