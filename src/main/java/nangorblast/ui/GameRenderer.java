@@ -10,6 +10,7 @@ import nangorblast.map.Tile;
 import nangorblast.block.Block;
 import nangorblast.enemy.Enemy;
 import nangorblast.enemy.BossEnemy;
+import nangorblast.bomb.BombType;
 
 public class GameRenderer {
     private Game game;
@@ -22,7 +23,8 @@ public class GameRenderer {
     }
 
     public void render() {
-
+        renderMap();
+        renderHUD();
     }
 
     public void renderMap() {
@@ -70,18 +72,28 @@ public class GameRenderer {
         if (game == null || game.getPlayer() == null) {
             return;
         }
-        renderHUD(game.getPlayer().getLives(), game.getScore(), game.getRemainingTime(), game.getPlayer().getActiveBombs(), game.getPlayer().getBombCapacity());
+        renderHUD(game.getPlayer().getLives(), game.getScore(), game.getRemainingTime(),
+                game.getPlayer().getActiveBombs(), game.getPlayer().getBombCapacity(),
+                game.getPlayer().getSelectedBomb());
     }
 
     public void renderHUD(int lives, int score, double remainingTime, int activeBombs, int bombCapacity) {
-    System.out.println("================================");
-    System.out.println("          NANGOR BLAST          ");
-    System.out.println("================================");
-    System.out.println("Lives       : " + lives);
-    System.out.println("Score       : " + score);
-    System.out.println("Time Left   : " + Math.max(0, (int) Math.ceil(remainingTime)) + "s");
-    System.out.println("Bombs       : " + activeBombs + "/" + bombCapacity);
-    System.out.println("================================");
+        renderHUD(lives, score, remainingTime, activeBombs, bombCapacity, null);
+    }
+
+    private void renderHUD(int lives, int score, double remainingTime, int activeBombs,
+                           int bombCapacity, BombType selectedBomb) {
+        System.out.println("================================");
+        System.out.println("          NANGOR BLAST          ");
+        System.out.println("================================");
+        System.out.println("Lives       : " + lives);
+        System.out.println("Score       : " + score);
+        System.out.println("Time Left   : " + Math.max(0, (int) Math.ceil(remainingTime)) + "s");
+        System.out.println("Bombs       : " + activeBombs + "/" + bombCapacity);
+        if (selectedBomb != null) {
+            System.out.println("Selected bomb: " + selectedBomb);
+        }
+        System.out.println("================================");
     }
 
     public void clearScreen() {
