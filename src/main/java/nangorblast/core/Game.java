@@ -1,7 +1,12 @@
 package nangorblast.core;
+import java.util.ArrayDeque;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Objects;
+import java.util.Set;
+import java.util.random.RandomGenerator;
+import nangorblast.block.DestructibleBlock;
 import nangorblast.player.Player;
 import nangorblast.map.GameMap;
 import nangorblast.enemy.Enemy;
@@ -21,6 +26,7 @@ public class Game {
     private int score;
     private double remainingTime;
     private double movementCooldown;
+    private boolean respawnPending;
 
     public Game() {
     }
@@ -34,16 +40,17 @@ public class Game {
     public void updatePlayerTimers(double dt) {
         player.update(dt);
         movementCooldown = Math.max(0, movementCooldown - dt);
+        if (respawnPending) {
+            tryRespawnPlayer();
+        }
     }
 
     public void movePlayer(Direction direction) {
-        if (player == null || player.getLives() == 0 || movementCooldown > 0) {
+        if (player == null || player.getLives() == 0 || respawnPending || movementCooldown > 0) {
             return;
         }
         Position destination = player.getPosition().move(direction);
-        if (!map.isWalkable(destination)
-                || enemies.stream().anyMatch(enemy -> enemy.isAlive() && destination.equals(enemy.getPosition()))
-                || bomb.stream().anyMatch(activeBomb -> activeBomb.occupies(destination))) {
+        if (!map.isWalkable(destination) || isOccupied(destination)) {
             return;
         }
         movementCooldown = 1.0 / player.getSpeed();
@@ -62,6 +69,63 @@ public class Game {
             }
         }
         powerUps.removeIf(item -> !item.isActive());
+    }
+
+    public boolean applyPlayerDamage(long activationId) {
+        if (player == null || respawnPending || !player.takeDamage(activationId)) {
+            return false;
+        }
+        if (player.getLives() > 0) {
+            respawnPending = true;
+            tryRespawnPlayer();
+        }
+        return true;
+    }
+
+    public Position findRespawnPosition() {
+        if (map == null) {
+            return null;
+        }
+        Position spawn = map.getPlayerSpawn();
+        var queue = new ArrayDeque<Position>();
+        Set<Position> visited = new HashSet<>();
+        queue.add(spawn);
+        visited.add(spawn);
+
+        while (!queue.isEmpty()) {
+            Position tile = queue.remove();
+            if (map.isWalkable(tile) && !isOccupied(tile)) {
+                return tile;
+            }
+            for (Direction direction : Direction.values()) {
+                Position next = tile.move(direction);
+                if (map.isWalkable(next) && visited.add(next)) {
+                    queue.add(next);
+                }
+            }
+        }
+        return null;
+    }
+
+    private boolean isOccupied(Position tile) {
+        return enemies.stream().anyMatch(enemy -> enemy.isAlive() && tile.equals(enemy.getPosition()))
+                || bomb.stream().anyMatch(activeBomb -> activeBomb.occupies(tile));
+    }
+
+    private void tryRespawnPlayer() {
+        Position destination = findRespawnPosition();
+        if (destination != null) {
+            player.respawn(destination);
+            movementCooldown = 0;
+            respawnPending = false;
+        }
+    }
+
+    public void spawnPowerUpFromBlock(
+            Position position, DestructibleBlock block, RandomGenerator random) {
+        block.getHiddenPowerUp()
+                .or(() -> PowerUp.rollDrop(position, random))
+                .ifPresent(powerUps::add);
     }
 
     public Player getPlayer() {
