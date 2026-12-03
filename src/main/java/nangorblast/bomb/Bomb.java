@@ -13,4 +13,12 @@ public abstract class Bomb {
     public boolean occupies(Position tile) {
         return active && tile.equals(position);
     }
+
+    public Position getPosition() {
+        return position;
+    }
+
+    public BombType getType() {
+        return type;
+    }
 }
