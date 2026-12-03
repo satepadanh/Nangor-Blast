@@ -67,6 +67,11 @@ public class GameManager implements GameActions {
     }
 
     @Override
+    public boolean isShowingHelp() {
+        return showingHelp;
+    }
+
+    @Override
     public void showHowToPlay() {
         showingHelp = true;
         message = "";
@@ -146,8 +151,9 @@ public class GameManager implements GameActions {
             case MENU -> {
                 if (showingHelp) {
                     menu.showHowToPlay();
+                } else {
+                    menu.showMainMenu();
                 }
-                menu.showMainMenu();
                 System.out.println();
             }
             case PLAYING -> renderer.render();
