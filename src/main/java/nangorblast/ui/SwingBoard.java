@@ -26,6 +26,7 @@ final class SwingBoard extends JPanel {
     private Game renderedGame;
     private GameRenderer renderer;
     private int lastLives;
+    private boolean playerFacesLeft;
 
     SwingBoard() {
         setBackground(new Color(0x132922));
@@ -37,9 +38,15 @@ final class SwingBoard extends JPanel {
             renderedGame = game;
             renderer = new GameRenderer(game);
             actors.clear();
+            playerFacesLeft = false;
         }
 
         var player = game.getPlayer();
+        switch (player.getDirection()) {
+            case LEFT -> playerFacesLeft = true;
+            case RIGHT -> playerFacesLeft = false;
+            case UP, DOWN -> { }
+        }
         if (lastLives > player.getLives()) {
             actors.remove(player);
         }
@@ -136,7 +143,12 @@ final class SwingBoard extends JPanel {
         double stepLift = Math.sin(progress * Math.PI) * size * 0.045;
         int pixelX = left + (int) Math.round(x * size);
         int pixelY = top + (int) Math.round(y * size - stepLift);
-        g.drawImage(sprites.get(actor.symbol), pixelX, pixelY, size, size, null);
+        BufferedImage sprite = sprites.get(actor.symbol);
+        if (actor.symbol == 'P' && playerFacesLeft) {
+            g.drawImage(sprite, pixelX + size, pixelY, -size, size, null);
+        } else {
+            g.drawImage(sprite, pixelX, pixelY, size, size, null);
+        }
     }
 
     private static void drawMarker(Graphics2D g, char symbol, int x, int y, int size) {
