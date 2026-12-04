@@ -3,7 +3,7 @@ package nangorblast.bomb;
 public enum BombType {
     NORMAL("Normal Bomb", 'o'),
     PUMPED("Pumped Bomb", 'O'),
-    REMOTE("Remote Bomb", 'R');
+    REMOTE("Remote Bomb", '@');;
 
     private final String displayName;
     private final char symbol;
