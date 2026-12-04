@@ -33,6 +33,8 @@ import nangorblast.core.GameLoop;
 import nangorblast.core.GameManager;
 import nangorblast.core.GameState;
 import nangorblast.input.InputHandler;
+import nangorblast.core.Game;
+import nangorblast.enemy.Draco;
 
 public final class SwingGame {
     private static final int ESCAPE = 27;
@@ -283,6 +285,47 @@ public final class SwingGame {
             layout.show(cards, card);
             currentCard = card;
         }
-        status.setText(manager.getMessage().isEmpty() ? " " : manager.getMessage());
+        String feedback = manager.getMessage();
+        if ((state == GameState.PLAYING || state == GameState.PAUSED) && game != null) {
+            String dracoInfo = dracoStatus(game);
+            status.setText(feedback.isEmpty()
+                    ? dracoInfo
+                    : feedback + " | " + dracoInfo);
+        } 
+        else {
+            status.setText(feedback.isEmpty() ? " " : feedback);
+        }
     }
+
+    private String dracoStatus(Game game) {
+        for (var enemy : game.getEnemies()) {
+            if (!(enemy instanceof Draco draco)) {
+                continue;
+            }
+            if (!draco.isAlive()) {
+                return "Draco is defeated!";
+            }
+            String info = "Draco HP " + draco.getHealth() + "/8 | Phase " + draco.getCurrentPhase();
+            if (draco.isVulnerable()) {
+                return info + " | Draco is vulnerable!";
+            }
+            String attack = draco.getAttackPattern() == null
+                    ? "an attack"
+                    : switch (draco.getAttackPattern()) {
+                        case FIRE_BREATH -> "Fire Breath";
+                        case BITE -> "Bite";
+                        case SWOOP -> "Swoop";
+                        case WING_GUST -> "Wing Gust";
+                    };
+            String action = switch (draco.getAttackStage()) {
+                case "WARNING" -> "Draco is preparing " + attack + "!";
+                case "ATTACKING" -> "Draco is using " + attack + "!";
+                case "COOLDOWN" -> "Draco is recovering!";
+                default -> "Draco is ready!";
+            };
+            return info + " | " + action;
+        }
+        return "";
+    }
+
 }

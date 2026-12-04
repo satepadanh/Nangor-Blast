@@ -14,6 +14,7 @@ import javax.swing.JPanel;
 import nangorblast.bomb.BombType;
 import nangorblast.core.Game;
 import nangorblast.enemy.BossEnemy;
+import nangorblast.enemy.Draco;
 import nangorblast.enemy.Enemy;
 import nangorblast.utils.Position;
 
@@ -85,6 +86,29 @@ final class SwingBoard extends JPanel {
                         case PUMPED -> 'O';
                         case REMOTE -> '@';
                     };
+                }
+            }
+        }
+        for (Enemy enemy : game.getEnemies()) {
+            if (!(enemy instanceof Draco draco) || !draco.isAlive()) {
+                continue;
+            }
+            for (Position p : draco.getWarningTiles()) {
+                if (game.getMap().inBounds(p)) {
+                    int x = p.getX();
+                    int y = p.getY();
+                    if (frame[y][x] != '*') {
+                        frame[y][x] = '!';
+                    }
+                }
+            }
+            for (Position p : draco.getActiveAttackTiles()) {
+                if (game.getMap().inBounds(p)) {
+                    int x = p.getX();
+                    int y = p.getY();
+                    if (frame[y][x] != '*') {
+                        frame[y][x] = '~';
+                    }
                 }
             }
         }
@@ -181,10 +205,12 @@ final class SwingBoard extends JPanel {
 
     private record Marker(Color color, Color ink, String label) {
         private static final Color DARK = new Color(0x17261F);
-
         static Marker from(char tile) {
             return switch (tile) {
-                case '!' -> new Marker(new Color(0xF6DC62), DARK, "!");
+                case '!' -> new Marker(
+                        new Color(0xF6DC62), DARK, "!");
+                case '~' -> new Marker(
+                        new Color(0xE75D5D), DARK, "!");
                 default -> new Marker(FLOOR, DARK, "");
             };
         }
