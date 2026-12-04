@@ -2,96 +2,152 @@
 
 **Tugas Besar IF2010 Pemrograman Berorientasi Objek 2026 · Kelompok K1-G · Map A — Green Garden**
 
-Nangor Blast adalah permainan Java untuk satu pemain yang berjalan di terminal. Pemain mengendalikan Deeper di peta Green Garden berukuran 14 × 10 tile. Tujuan permainan sesuai spesifikasi v1.2 adalah mengalahkan lima Normal Enemy dan bos Draco, lalu mencapai pintu keluar sebelum nyawa atau waktu habis.
+Nangor Blast adalah permainan aksi satu pemain berbasis grid yang dibuat dengan Java. Pemain mengendalikan Deeper untuk menjelajahi reruntuhan Green Garden, membuka jalur dengan bom, dan mengumpulkan Power-Up. Untuk menang, kalahkan lima Normal Enemy dan bos Draco, lalu capai pintu keluar sebelum waktu habis.
 
-[Cara menjalankan](#cara-kompilasi-dan-menjalankan) · [Kontrol dan demo](#kontrol-cli) · [Status fitur](#status-fitur) · [Pembagian tugas](#pembagian-tugas) · [Pengujian](#pengujian)
+[Cara menjalankan](#cara-menjalankan) · [Kontrol](#kontrol) · [Aturan permainan](#aturan-permainan) · [Daftar fitur](#daftar-fitur) · [Pembagian tugas](#pembagian-tugas) · [Pengujian](#pengujian)
 
-## Cara kompilasi dan menjalankan
+## Cara menjalankan
 
-Siapkan **JDK 17 atau lebih baru**, **Apache Maven**, dan terminal interaktif. Maven memasang Lanterna 3.1.2 dari dependensi di `pom.xml` saat build. Koneksi internet diperlukan jika dependensinya belum tersimpan di cache Maven.
+### Kebutuhan
 
-Untuk menilai versi utama, gunakan branch `main` atau checkout commit yang dicantumkan pada release. Buka terminal di root proyek yang berisi `pom.xml` dan folder `config/`. Di Windows, gunakan Ubuntu WSL untuk menjalankan CLI dan pastikan Java serta Maven tersedia di dalam WSL.
+- **JDK 17 atau lebih baru** untuk kompilasi dan eksekusi.
+- **Apache Maven** untuk build dan pengelolaan dependensi. Maven mengambil Lanterna 3.1.2 pada build pertama.
+- **Terminal interaktif** untuk mode CLI atau **akses desktop** untuk mode Swing.
+
+Buka terminal di root proyek yang berisi `pom.xml` dan folder `config/`, lalu periksa Java dan Maven.
 
 ```bash
 java -version
 mvn -version
+```
+
+### Kompilasi dan mode CLI
+
+```bash
 mvn compile
 mvn exec:java
 ```
 
-Kompilasi dan jalankan dalam satu langkah dengan `mvn compile exec:java`. Jika memakai GNU Make, jalankan `make -f MakeFile build` untuk kompilasi atau `make -f MakeFile run` untuk menjalankan game.
+Untuk kompilasi dan menjalankan game dalam satu langkah, gunakan `mvn compile exec:java`. Pengguna GNU Make dapat memakai `make -f MakeFile build` untuk kompilasi, `make -f MakeFile run` untuk menjalankan game, dan `make -f MakeFile clean` untuk membersihkan hasil build.
 
-### Bonus GUI Swing
+Di Windows, gunakan Ubuntu WSL dengan JDK dan Maven terpasang di dalam WSL. Dari PowerShell yang berada di root proyek, perintah ini menampilkan CLI langsung di terminal.
 
-CLI berjalan secara default. Untuk membuka GUI Swing dari `main`, jalankan perintah berikut dari terminal dengan akses desktop.
+```powershell
+wsl -d Ubuntu -- env JAVA_TOOL_OPTIONS=-Djava.awt.headless=true mvn compile exec:java
+```
+
+### Mode GUI Swing
+
+Jalankan perintah berikut dari terminal dengan akses desktop, misalnya PowerShell dengan JDK dan Maven Windows.
 
 ```bash
 mvn compile exec:java "-Dexec.args=--gui"
 ```
 
-GUI menyediakan menu, peta pixel art, HUD, pause, restart, dan tampilan bom serta ledakan. Draco sudah muncul, tetapi pola serangan dan fase rentannya masih perlu diintegrasikan untuk mencapai WIN lewat permainan biasa.
+Swing menggunakan aturan dan kontrol permainan yang sama. GUI menampilkan papan pixel art, HUD, legenda ikon, sprite pemain yang mengikuti arah horizontal, serta penanda peringatan dan serangan aktif Draco.
 
-## Kontrol CLI
+## Kontrol
 
-Tekan tombol langsung di terminal game. Perintah tidak perlu diakhiri Enter.
+Pada CLI, tekan tombol langsung tanpa Enter. Di GUI, klik jendela game untuk memberi fokus ke kontrol keyboard.
 
 | Layar | Tombol | Aksi |
 | --- | --- | --- |
-| Menu utama | `1`, `2`, `3` | Mulai game, buka **How to Play**, atau keluar. |
-| How to Play | `Esc` | Kembali ke menu utama. |
-| Bermain | `W` / `A` / `S` / `D` | Atas / kiri / bawah / kanan. |
-| Bermain | `1` / `2` / `3` | Pilih Normal / Pumped / Remote Bomb. Remote perlu dibuka dengan Remote Detonator. |
-| Bermain | `B` / `Q` | Pasang bom terpilih / ledakkan semua Remote Bomb aktif milik pemain. |
-| Bermain | `P` atau `Esc` | Jeda permainan. |
-| Dijeda | `P` atau `Esc`, `R`, `M` | Lanjutkan, ulang sesi, atau kembali ke menu utama. |
-| Layar hasil | `M` atau `Esc` | Kembali ke menu utama. |
+| Menu utama | `1` | Mulai permainan |
+| Menu utama | `2` | Buka **How to Play** |
+| Menu utama | `3` | Keluar |
+| How to Play | `Esc` | Kembali ke menu utama |
+| Bermain | `W` / `A` / `S` / `D` | Bergerak ke atas / kiri / bawah / kanan |
+| Bermain | `1` / `2` / `3` | Pilih Normal Bomb / Pumped Bomb / Remote Bomb |
+| Bermain | `B` | Pasang bom terpilih di posisi Deeper |
+| Bermain | `Q` | Ledakkan seluruh Remote Bomb aktif milik Deeper |
+| Bermain | `P` atau `Esc` | Jeda permainan |
+| Dijeda | `P` atau `Esc` | Lanjutkan permainan |
+| Dijeda | `R` | Ulang sesi dari awal |
+| Dijeda | `M` | Kembali ke menu utama |
+| Layar WIN / LOSE | `M` atau `Esc` | Kembali ke menu utama |
 
-**Demo singkat untuk penilaian.** Tekan `1` untuk memulai. Dari spawn, coba `W` untuk melihat pemain tertahan dinding. Tekan `3` untuk melihat Remote masih terkunci, lalu `D` untuk mengambil item `r` dan `3` untuk memilih Remote. HUD menampilkan jenis bom yang dipilih. Tekan `P` untuk menjeda timer, lalu `R` untuk memulai ulang. Setelah restart, timer kembali ke 300 detik dan Remote terkunci kembali. Untuk keluar, tekan `P`, `M`, lalu `3`.
+## Aturan permainan
 
-## Green Garden
+### Green Garden dan Player
 
-File peta yang dimuat adalah [`config/greeen_garden.txt`](config/greeen_garden.txt). Simbol pada file peta terdiri dari `#` (dinding permanen), `D` (Destructible Block), `R` (Reinforced Block), `.` (lantai), `P` (spawn pemain), `E` (spawn Normal Enemy), `B` (spawn Draco), dan `X` (pintu keluar). Reinforced Block hanya dapat dihancurkan oleh Pumped Bomb. Item `r` yang terlihat di game adalah Remote Detonator.
+- Peta Green Garden berukuran **14 kolom × 10 baris** dan dimuat dari [`config/greeen_garden.txt`](config/greeen_garden.txt). Game memvalidasi ukuran, simbol, titik spawn, dan jalur menuju Draco serta pintu keluar.
+- Deeper mulai dengan **3 nyawa**, **300 detik**, kapasitas **1 bom**, dan jangkauan ledakan **1 tile**. Dinding permanen, blok, bom aktif, dan musuh menghalangi pergerakan.
+- Kontak dengan musuh, serangan Draco, dan ledakan dapat mengurangi satu nyawa. Selama masih punya nyawa, Deeper respawn di titik awal atau tile kosong terdekat dan memperoleh kekebalan selama **1,5 detik**. Upgrade bertahan setelah respawn dan direset saat memulai ulang sesi.
+- Pada peta CLI, `P` adalah Deeper, `E` adalah Normal Enemy, `B` adalah Draco, dan `X` adalah pintu keluar. `#` menunjukkan dinding permanen, `D` menunjukkan Destructible Block, dan `R` menunjukkan Reinforced Block.
 
-Pemain mulai dengan 3 nyawa, kapasitas 1 bom, dan jangkauan 1 tile. Batas upgrade adalah 5 nyawa, 3 bom aktif, jangkauan 5 tile, dan kecepatan 2× kecepatan awal. Saat menerima damage melalui model, pemain yang masih punya nyawa kembali ke spawn atau tile kosong terdekat dengan kekebalan selama 1,5 detik.
+### Bom dan ledakan
 
-Aturan target penilaian untuk skor adalah 100 per Normal Enemy, 500 untuk Draco, serta bonus khusus WIN sebesar 100 per nyawa tersisa dan 10 per detik tersisa. Sesi berakhir LOSE jika waktu atau nyawa habis. Status penerapan skor dan WIN tercantum di bawah.
-
-## Status fitur
-
-Tabel ini mencakup implementasi pada basis `main` **`7b6c150`** beserta perubahan di build uji ini.
-
-| ID | Fitur | Status pada `main` |
+| Bom | Pemicu | Jangkauan dan efek |
 | --- | --- | --- |
-| F00 | Inisialisasi permainan | Peta divalidasi dan sesi membuat pemain, lima Normal Enemy, serta Draco. Timer mulai dari 300 detik. |
-| F01 | Player | Gerak, collision, atribut dan batas upgrade, pilihan bom, damage kontak Normal Enemy dan ledakan, serta respawn tersedia. Serangan Draco masih menunggu F05. |
-| F02 | Bomb | `B` memasang bom terpilih, timer berjalan untuk Normal/Pumped, dan `Q` memicu Remote milik pemain. Slot kembali setelah ledakan selesai. |
-| F03 | Explosion | Ledakan berhenti saat mencapai blok, bisa memicu bom lain, dan menerapkan damage dengan ID per ledakan. |
-| F04 | Block | Tiga tipe blok menghalangi gerak. Ledakan menghancurkan Destructible Block, dan Pumped Bomb juga bisa menghancurkan Reinforced Block. |
-| F05 | Enemy | Normal Enemy muncul dan memakai patroli/chase. Draco muncul, tetapi pola serangan dan fase rentannya masih berupa kerangka. |
-| F06 | Power-Up | Lima efek tersedia. Pemain bisa mengambil item, Remote Detonator muncul kembali setelah restart, dan penghancuran blok dari ledakan memicu satu roll drop 30%. |
-| F07 | Map | **Berjalan.** Green Garden 14 × 10 dimuat dari file. Validasi memeriksa simbol, ukuran, jumlah spawn dan exit, serta jalur potensial ke bos dan exit dengan memperhitungkan blok yang dapat dihancurkan. |
-| F08 | Score | Kekalahan musuh karena ledakan memberi poin. Bonus WIN dihitung dari nyawa dan detik tersisa. Uji WIN biasa menunggu Draco. |
-| F09 | Game Flow | Menu, input real-time, pause/resume, restart, timer, dan LOSE tersedia. WIN mensyaratkan semua musuh kalah dan pemain mencapai exit. Kondisi ini bisa diuji dengan musuh simulasi. |
-| B01 | GUI | GUI Swing opsional memakai argumen `--gui`. Build uji ini menampilkan bom, ledakan, dan arah sprite pemain saat bergerak ke kiri atau kanan. |
+| Normal Bomb (`o`) | Fuse **3 detik** | Mengikuti jangkauan pemain. Memberi 1 damage kepada Draco yang rentan. |
+| Pumped Bomb (`O`) | Fuse **4,5 detik** | Jangkauan pemain +2 tile, maksimum 7 tile. Menghancurkan Reinforced Block dan memberi 2 damage kepada Draco yang rentan. |
+| Remote Bomb (`@`) | `Q` setelah memperoleh Remote Detonator | Mengikuti jangkauan pemain dan memberi 1 damage kepada Draco yang rentan. |
 
-### Pekerjaan di luar `main`
+Ledakan (`*` di CLI) berlangsung **0,5 detik** dan menyebar dari pusat ke empat arah. Blok menghentikan jalaran pada arahnya, dan ledakan dapat memicu bom aktif lain. Deeper bisa terkena ledakan bom sendiri. Slot bom kembali saat ledakan selesai.
 
-- **B01 — [branch `kafka-swing-gui`](https://github.com/satepadanh/Nangor-Blast/tree/kafka-swing-gui).** Perubahan arah sprite berasal dari branch ini dan disertakan di build uji.
+### Power-Up
+
+Remote Detonator tersedia satu tile di kanan spawn. Destructible Block yang hancur memiliki peluang **30%** untuk menjatuhkan satu Power-Up acak.
+
+| Power-Up | Efek |
+| --- | --- |
+| Bomb Up | Tambah 1 slot bom, maksimum 3 |
+| Fire Up | Tambah 1 tile jangkauan ledakan, maksimum 5 |
+| Speed Up | Tambah 50% dari kecepatan awal, maksimum 2× kecepatan awal |
+| Heart | Tambah 1 nyawa, maksimum 5 |
+| Remote Detonator | Buka pilihan Remote Bomb agar bisa dipasang dan diledakkan manual |
+
+### Musuh, Draco, dan skor
+
+Normal Enemy bergerak dengan patroli atau mengejar Deeper saat masuk jarak deteksi. Draco memiliki **8 HP** dan masuk fase 2 saat HP mencapai **4**. Pola serangannya mencakup **Fire Breath**, **Bite**, **Swoop**, dan **Wing Gust**. Tile peringatan ditandai selama **1 detik** sebelum serangan aktif. Draco rentan selama **4 detik pertama dari cooldown 5 detik** setelah Fire Breath atau Swoop.
+
+Kekalahan Normal Enemy memberi **100 poin**, dan kekalahan Draco memberi **500 poin**. Untuk **WIN**, kalahkan seluruh musuh dan injak tile keluar. Bonus WIN adalah **100 poin per nyawa tersisa** ditambah **10 poin per detik penuh yang tersisa**. **LOSE** terjadi ketika nyawa atau timer mencapai nol.
+
+## Daftar fitur
+
+| ID | Fitur | Status | Implementasi |
+| --- | --- | --- | --- |
+| F00 | Inisialisasi permainan | Tersedia | Memuat dan memvalidasi Green Garden, membuat pemain dan musuh dari titik spawn, serta memulai timer dan skor sesi. |
+| F01 | Player | Tersedia | Gerak empat arah, collision, pilihan bom, damage, respawn, kekebalan, dan batas upgrade. |
+| F02 | Bomb | Tersedia | Normal, Pumped, dan Remote Bomb dengan aturan fuse, detonasi, dan kapasitas. |
+| F03 | Explosion | Tersedia | Penyebaran empat arah, chain reaction, kerusakan blok, dan damage per aktivasi. |
+| F04 | Block | Tersedia | Indestructible, Destructible, dan Reinforced Block dengan aturan penghancuran masing-masing. |
+| F05 | Enemy | Tersedia | Patroli dan chase Normal Enemy serta dua fase Draco dengan peringatan, serangan, dan cooldown. |
+| F06 | Power-Up | Tersedia | Lima jenis item, pickup, drop dari Destructible Block, dan penguncian Remote Bomb. |
+| F07 | Map | Tersedia | Peta A Green Garden berukuran 14 × 10 dengan validasi layout dan titik spawn. |
+| F08 | Score | Tersedia | Poin kekalahan musuh, bonus WIN, skor pada HUD, dan skor akhir. |
+| F09 | Game Flow | Tersedia | Menu, How to Play, input real-time, timer, pause, restart, WIN, dan LOSE. |
+| B01 | Bonus GUI | Tersedia | Antarmuka Swing dengan peta dan sprite pixel art, HUD, serta indikator serangan Draco. |
 
 ## Pembagian tugas
 
-Nama, NIM, dan tanggung jawab berikut mengikuti [PDF Pembagian Tugas Anggota K1-G](docs/K1_G_PembagianTugas.pdf).
+Pembagian berikut merujuk pada [PDF Pembagian Tugas Anggota K1-G](docs/K1_G_PembagianTugas.pdf).
 
 | Nama | NIM | Fitur dan tanggung jawab |
 | --- | --- | --- |
 | Muhammad Kafka Ghaisan Yusuf | 18225107 | F01 Player, input pada F09 Game Flow, dan F06 Power-Up. |
-| Azka Fathiyya Haryadi | 18225041 | F05 Enemy dan User Interface pada F08 Score serta F09 Game Flow. |
-| Lana Dzakira Cahyadi | 18225099 | Core, Utils, dan Main untuk F00 Inisialisasi Permainan serta F09 Game Flow. |
+| Azka Fathiyya Haryadi | 18225041 | F05 Enemy serta User Interface untuk F08 Score dan F09 Game Flow. |
+| Lana Dzakira Cahyadi | 18225099 | Core, Utils, dan Main untuk F00 Inisialisasi Permainan dan F09 Game Flow. |
 | Tirta Wening Putri Harsono | 18225095 | F02 Bomb, F03 Explosion, F04 Block, dan F07 Map. |
+
+## Struktur kode dan desain
+
+| Lokasi | Isi |
+| --- | --- |
+| [`src/main/java/nangorblast/`](src/main/java/nangorblast/) | `Main` sebagai titik masuk, `core` untuk model dan alur sesi, serta paket player, bomb, block, enemy, map, powerups, input, utils, dan UI. |
+| [`src/main/resources/green-garden/`](src/main/resources/green-garden/) | Atlas pixel art untuk peta, karakter, bom, ledakan, dan Power-Up. |
+| [`src/test/java/`](src/test/java/) | Smoke test input, Player, dan Power-Up. |
+| [`config/`](config/) dan [`docs/`](docs/) | Konfigurasi Green Garden dan dokumen pembagian tugas. |
+| [`pom.xml`](pom.xml) dan [`MakeFile`](MakeFile) | Dependensi dan otomasi kompilasi, run, serta pembersihan build. |
+
+- **Strategy.** `NormalEnemy` mendelegasikan pemilihan langkah kepada `MovementBehavior` dengan strategi `PatrolMovement` dan `ChaseMovement`.
+- **Factory Method.** Subkelas `BombFactory` membuat `NormalBomb`, `PumpedBomb`, atau `RemoteBomb` melalui kontrak yang sama.
+- **SOLID.** `MapLoader` menangani parsing sedangkan `MapValidator` menangani validasi (Single Responsibility). Subkelas `Block` mendefinisikan reaksinya sendiri melalui `onHit()` (Open/Closed). `InputHandler` bergantung pada kontrak `GameActions` dan `IntSupplier` (Dependency Inversion).
+- **PBO dan concurrency.** Hierarki `Bomb`, `Block`, dan `Enemy` memakai inheritance, abstraksi, dan polimorfisme. Koleksi generik menyimpan entitas dan posisi. `InvalidMapException` menangani konfigurasi peta yang tidak valid. Pada CLI, thread pembaca keyboard memasukkan tombol ke antrean, dan game loop memproses aksi serta memperbarui sesi.
 
 ## Pengujian
 
-Jalankan perintah berikut dari root proyek di Ubuntu WSL, Linux, atau macOS. Kedua smoke test berupa program Java dengan method `main`.
+Jalankan smoke test dari root proyek di Ubuntu WSL, Linux, atau macOS.
 
 ```bash
 mvn -B test-compile
@@ -99,26 +155,18 @@ java -cp target/test-classes:target/classes InputSmoke
 java -cp target/test-classes:target/classes PlayerPowerUpSmoke
 ```
 
-Di PowerShell native, kutip classpath dan gunakan pemisah titik koma `;`, misalnya `java -cp "target/test-classes;target/classes" InputSmoke`.
+Di PowerShell native, kutip classpath dan gunakan pemisah titik koma `;`.
 
-| Tes | Cakupan |
-| --- | --- |
-| `InputSmoke` | Pemetaan tombol, pilihan bom, dispatch aksi `B` dan `Q` pada objek simulasi, pause, dan restart. |
-| `PlayerPowerUpSmoke` | Respawn saat spawn terisi, kekebalan 1,5 detik, pencegahan damage berulang dari satu aktivasi, retensi upgrade, pickup dan reset Remote, serta drop blok tanpa duplikasi melalui `Game.hitBlock()`. |
+```powershell
+mvn -B test-compile
+java -cp "target/test-classes;target/classes" InputSmoke
+java -cp "target/test-classes;target/classes" PlayerPowerUpSmoke
+```
 
-## Struktur kode dan penerapan PBO
+`InputSmoke` memeriksa pemetaan tombol, pemilihan bom, pengiriman aksi, pause, dan restart. `PlayerPowerUpSmoke` memeriksa respawn, kekebalan, retensi upgrade, pickup Remote Detonator, dan pencegahan drop berulang.
 
-| Lokasi | Isi |
-| --- | --- |
-| [`src/main/java/nangorblast/`](src/main/java/nangorblast/) | Titik masuk `Main`, loop dan state di `core`, serta paket terpisah untuk player, input, power-up, map, block, bomb, enemy, dan UI. |
-| [`src/test/java/`](src/test/java/) | Smoke test untuk input, Player, dan Power-Up. |
-| [`config/`](config/) | Layout Green Garden yang dibaca saat sesi dimulai. |
-| [`docs/`](docs/) | Dokumen pembagian tugas kelompok. |
-| [`pom.xml`](pom.xml) dan [`MakeFile`](MakeFile) | Dependensi dan otomasi build serta run. |
+**Skenario demo.** Mulai dengan `1`, ambil Remote Detonator dengan `D`, pilih Remote Bomb dengan `3`, lalu pasang dengan `B`. Menjauh dan tekan `Q` untuk melihat ledakan serta slot kembali. Saat menghadapi Draco, hindari tile peringatan dan serang dalam fase rentan. Setelah semua musuh kalah, capai pintu keluar untuk melihat skor akhir.
 
-- **Inheritance, abstraksi, dan polimorfisme.** `Block` mendefinisikan kontrak `onHit()`. Setiap subkelas menentukan responsnya terhadap jenis bom. `Game.hitBlock()` memakai kontrak itu untuk menghapus blok yang hancur.
-- **Generics, Collections, dan Exceptions.** `Game` menyimpan entitas dengan `List<T>` dan memakai `Set<Position>` untuk pencarian respawn. `MapLoader` dan `MapValidator` melaporkan peta yang tidak valid lewat `InvalidMapException`.
-- **Contoh SOLID.** Parsing dan validasi peta ditangani kelas berbeda. `InputHandler` menerima input dan aksi lewat `IntSupplier` dan `GameActions`. Respons terhadap jenis bom didelegasikan kepada tipe `Block`.
-- **Pola desain dan concurrency.** `MovementBehavior` menerapkan Strategy untuk patroli dan chase. Hierarki `BombFactory` membuat bom melalui Factory Method. [PR #9](https://github.com/satepadanh/Nangor-Blast/pull/9) menjalankan polling keyboard CLI pada thread terpisah.
+## Dokumen pengumpulan
 
-Paket pengumpulan Milestone 2 mencakup source code, buklet PDF A5 maksimal 15 halaman, dan log aktivitas gabungan. Pada saat dokumentasi ini dibuat, [halaman Releases](https://github.com/satepadanh/Nangor-Blast/releases) belum memuat paket pengumpulan.
+Paket Milestone 2 mencakup source code, buklet PDF A5 maksimal 15 halaman, dan satu log aktivitas gabungan kelompok. [GitHub Releases](https://github.com/satepadanh/Nangor-Blast/releases)
