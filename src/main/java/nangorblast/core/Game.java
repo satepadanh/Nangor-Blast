@@ -50,6 +50,8 @@ public class Game {
     private double movementCooldown;
     private boolean respawnPending;
     private long nextEnemyContactId = -1L;
+    private boolean winBonusAwarded = false;
+    private long nextBossContactId = -1_000_000L;
 
     public Game() {
     }
@@ -72,7 +74,7 @@ public class Game {
             return;
         }
         for (Enemy enemy : enemies) {
-            if (enemy instanceof NormalEnemy && enemy.isAlive()) {
+            if (enemy.isAlive()) {
                 enemy.update(dt);
             }
         }
@@ -98,10 +100,22 @@ public class Game {
             if (!b.isActive()) {
                 continue;
             }
-            b.tick(dt);
-            if (b.isReadyToExplode() || explosions.stream().anyMatch(e -> e.covers(b.getPosition()))) {
-                ready.add(b);
+            boolean hitByExplosion = false;
+            for (Explosion explosion : explosions) {
+                if (explosion.isActive()
+                        && explosion.covers(b.getPosition())) {
+                    hitByExplosion = true;
+                    break;
+                }
             }
+            if (hitByExplosion) {
+                ready.addLast(b);
+                continue;
+            }
+            b.tick(dt);
+          if (b.isReadyToExplode()) {
+              ready.addLast(b);
+          } 
         }
         triggerBombs(ready);
         checkExplosionEnemyDamage();
@@ -127,6 +141,12 @@ public class Game {
         for (Enemy enemy : enemies) {
             if (enemy instanceof NormalEnemy && enemy.isAlive() && destination.equals(enemy.getPosition())) {
                 handleNormalEnemyContact();
+                return;
+            }
+        }
+        for (Enemy enemy : enemies) {
+            if (enemy instanceof BossEnemy && enemy.isAlive() && destination.equals(enemy.getPosition())) {
+                applyPlayerDamage(nextBossContactId--);
                 return;
             }
         }
@@ -247,6 +267,7 @@ public class Game {
             enemies.add(enemy);
         }
         Draco draco = new Draco(map.getBossSpawn(), DRACO_SPEED, DRACO_SCORE);
+        draco.setGame(this);
         enemies.add(draco);
     }
 
@@ -347,6 +368,9 @@ public class Game {
                 if (hitEnemies.contains(enemy)) {
                     continue;
                 }
+                if (enemy instanceof BossEnemy boss && !boss.isVulnerable()) {
+                    continue;
+                }
                 int damage = enemy instanceof BossEnemy ? explosionBossDamage.getOrDefault(explosion, 1) : 1;
                 int previousHealth = enemy.getHealth();
                 enemy.takeDamage(damage);
@@ -361,17 +385,33 @@ public class Game {
         }
     }
 
+    public boolean hasCompletedMap() {
+        if (player == null || map == null || player.getLives() <= 0 || remainingTime <= 0) {
+            return false;
+        }
+        if (!player.getPosition().equals(map.getExitPosition())) {
+            return false;
+        }
+        for (Enemy enemy : enemies) {
+            if (enemy.isAlive()) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    public void awardWinBonus() {
+        if (winBonusAwarded || !hasCompletedMap()) {
+            return;
+        }
+        int lifeBonus = player.getLives() * 100;
+        int timeBonus = (int) Math.floor(remainingTime) * 10;
+        score += lifeBonus + timeBonus;
+        winBonusAwarded = true;
+    }
+
     public void handleNormalEnemyContact() {
         applyPlayerDamage(nextEnemyContactId--);
-    }
-
-    boolean hasWon() {
-        return !respawnPending && player.getPosition().equals(map.getExitPosition())
-                && !enemies.isEmpty() && enemies.stream().noneMatch(Enemy::isAlive);
-    }
-
-    void awardWinBonus() {
-        score += 100 * player.getLives() + 10 * (int) Math.ceil(remainingTime);
     }
 
     public Player getPlayer() {
