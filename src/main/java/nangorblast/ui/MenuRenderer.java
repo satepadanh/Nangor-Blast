@@ -40,8 +40,6 @@ public class MenuRenderer {
 
         System.out.println("Win / Lose Screen:");
         System.out.println("M / ESC       : Main Menu");
-        System.out.println();
-        System.out.println("ESC to return to Main Menu");
         System.out.println("================================");
     }
 

@@ -10,10 +10,6 @@ public interface GameActions {
 
     void showHowToPlay();
 
-    default boolean isShowingHelp() {
-        return false;
-    }
-
     void exitGame();
 
     void invalidMenuInput();

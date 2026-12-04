@@ -10,7 +10,8 @@ import nangorblast.map.Tile;
 import nangorblast.block.Block;
 import nangorblast.enemy.Enemy;
 import nangorblast.enemy.BossEnemy;
-import nangorblast.bomb.BombType;
+import nangorblast.bomb.Bomb;
+import nangorblast.bomb.Explosion;
 
 public class GameRenderer {
     private Game game;
@@ -23,6 +24,10 @@ public class GameRenderer {
     }
 
     public void render() {
+        if (game.getMap() == null || game.getPlayer() == null) {
+            return;
+        }
+        clearScreen();
         renderMap();
         renderHUD();
     }
@@ -46,7 +51,24 @@ public class GameRenderer {
                 }
             }
         }
-        renderMap(game.getMap(), playerPosition, enemyPositions, bossPosition, new ArrayList<>(), new ArrayList<>(), game.getPowerUps());
+
+        List<Position> bombPositions = new ArrayList<>();
+        if (game.getBombs() != null) {
+            for (Bomb bomb : game.getBombs()) {
+                if (bomb != null && bomb.isActive()) {
+                    bombPositions.add(bomb.getPosition());
+                }
+            }
+        }
+        List<Position> explosionPositions = new ArrayList<>();
+        if (game.getExplosions() != null) {
+            for (Explosion explosion : game.getExplosions()) {
+                if (explosion != null && explosion.isActive()) {
+                    explosionPositions.addAll(explosion.getArea());
+                }
+            }
+        }
+        renderMap(game.getMap(), playerPosition, enemyPositions, bossPosition, bombPositions, explosionPositions, game.getPowerUps());
     }
 
     public void renderMap(char[][] grid) {
@@ -72,28 +94,18 @@ public class GameRenderer {
         if (game == null || game.getPlayer() == null) {
             return;
         }
-        renderHUD(game.getPlayer().getLives(), game.getScore(), game.getRemainingTime(),
-                game.getPlayer().getActiveBombs(), game.getPlayer().getBombCapacity(),
-                game.getPlayer().getSelectedBomb());
+        renderHUD(game.getPlayer().getLives(), game.getScore(), game.getRemainingTime(), game.getPlayer().getActiveBombs(), game.getPlayer().getBombCapacity());
     }
 
     public void renderHUD(int lives, int score, double remainingTime, int activeBombs, int bombCapacity) {
-        renderHUD(lives, score, remainingTime, activeBombs, bombCapacity, null);
-    }
-
-    private void renderHUD(int lives, int score, double remainingTime, int activeBombs,
-                           int bombCapacity, BombType selectedBomb) {
-        System.out.println("================================");
-        System.out.println("          NANGOR BLAST          ");
-        System.out.println("================================");
-        System.out.println("Lives       : " + lives);
-        System.out.println("Score       : " + score);
-        System.out.println("Time Left   : " + Math.max(0, (int) Math.ceil(remainingTime)) + "s");
-        System.out.println("Bombs       : " + activeBombs + "/" + bombCapacity);
-        if (selectedBomb != null) {
-            System.out.println("Selected bomb: " + selectedBomb);
-        }
-        System.out.println("================================");
+    System.out.println("================================");
+    System.out.println("          NANGOR BLAST          ");
+    System.out.println("================================");
+    System.out.println("Lives       : " + lives);
+    System.out.println("Score       : " + score);
+    System.out.println("Time Left   : " + Math.max(0, (int) Math.ceil(remainingTime)) + "s");
+    System.out.println("Bombs       : " + activeBombs + "/" + bombCapacity);
+    System.out.println("================================");
     }
 
     public void clearScreen() {
@@ -153,12 +165,7 @@ public class GameRenderer {
         }
         for (Position position : positions) {
             if (position != null) {
-                placeSymbol(
-                    frame,
-                    position.getX(),
-                    position.getY(),
-                    symbol
-                );
+                placeSymbol(frame, position.getX(), position.getY(), symbol);
             }
         }
     }

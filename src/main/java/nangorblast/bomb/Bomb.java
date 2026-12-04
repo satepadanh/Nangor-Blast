@@ -6,10 +6,10 @@ public abstract class Bomb {
     protected Position position;
     protected BombType type;
     protected Player owner;
-    protected int blastRange; //range efektif, dihitung saat bombnya dipasang 
-    protected double fuseTime; //sisa waktu
+    protected int blastRange;
+    protected double fuseTime;
     protected boolean active = true;
-
+    
     protected Bomb(Position position, BombType type, Player owner, int blastRange, double fuseTime){
         if (position == null || type == null || owner == null){
             throw new IllegalArgumentException("position, type, dan owner tidak boleh null");
@@ -67,4 +67,5 @@ public abstract class Bomb {
     public boolean isActive(){
         return active; 
     }
+
 }

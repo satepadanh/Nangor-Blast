@@ -2,6 +2,9 @@ package nangorblast;
 
 import java.io.IOException;
 import java.io.UncheckedIOException;
+import java.io.ByteArrayOutputStream;
+import java.io.PrintStream;
+import java.nio.charset.StandardCharsets;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
@@ -22,7 +25,8 @@ public class Main {
       return;
     }
     GameManager manager = new GameManager();
-    try (Terminal terminal = new DefaultTerminalFactory().setForceTextTerminal(true).createTerminal()) {
+    
+try (Terminal terminal = new DefaultTerminalFactory().setPreferTerminalEmulator(true).createTerminal()) {
       terminal.enterPrivateMode();
       terminal.setCursorVisible(false);
       run(terminal, manager);
@@ -58,14 +62,8 @@ public class Main {
           break;
         }
         if (now - lastRender >= 100_000_000L) {
-          synchronized (terminal) {
-            terminal.clearScreen();
-            terminal.setCursorPosition(0, 0);
-            terminal.flush();
-          }
-          manager.render();
-          System.out.flush();
-          lastRender = now;
+            renderToTerminal(terminal, manager);
+            lastRender = now;
         }
         Thread.sleep(16);
       }
@@ -82,5 +80,51 @@ public class Main {
       }
     }, gameActions);
     return new GameLoop(input, gameActions);
+  }
+
+  private static void renderToTerminal(
+          Terminal terminal,
+          GameManager manager) throws IOException {
+
+      ByteArrayOutputStream buffer = new ByteArrayOutputStream();
+      PrintStream originalOut = System.out;
+
+      try (PrintStream capture = new PrintStream(
+              buffer, true, StandardCharsets.UTF_8)) {
+
+          System.setOut(capture);
+
+          try {
+              manager.render();
+          } finally {
+              System.setOut(originalOut);
+          }
+      }
+
+      String output = buffer.toString(StandardCharsets.UTF_8);
+
+      // Hilangkan ANSI clearScreen dari GameRenderer
+      output = output.replace("\u001B[H\u001B[2J", "");
+
+      synchronized (terminal) {
+          terminal.clearScreen();
+          terminal.setCursorPosition(0, 0);
+
+          int x = 0;
+          int y = 0;
+
+          for (char c : output.toCharArray()) {
+              if (c == '\n') {
+                  x = 0;
+                  y++;
+              } else if (c != '\r') {
+                  terminal.setCursorPosition(x, y);
+                  terminal.putCharacter(c);
+                  x++;
+              }
+          }
+
+          terminal.flush();
+      }
   }
 }

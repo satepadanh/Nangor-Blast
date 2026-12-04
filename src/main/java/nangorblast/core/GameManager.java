@@ -21,6 +21,7 @@ public class GameManager implements GameActions {
     private String message = "";
 
     public GameManager() {
+        
     }
 
     public GameManager(Game currentGame) {
@@ -76,11 +77,6 @@ public class GameManager implements GameActions {
         } catch (InvalidMapException exception) {
             message = exception.getMessage();
         }
-    }
-
-    @Override
-    public boolean isShowingHelp() {
-        return showingHelp;
     }
 
     @Override
