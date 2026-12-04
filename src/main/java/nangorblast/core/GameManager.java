@@ -111,12 +111,22 @@ public class GameManager implements GameActions {
 
     @Override
     public void placeBomb() {
-        message = "Bomb placement is not available yet.";
+        if (state != GameState.PLAYING || currentGame == null) {
+            return;
+        }
+        message = currentGame.placeBomb()
+            ? ""
+            : "Cannot place bomb here or bomb capacity is full.";
     }
 
     @Override
     public void detonateRemoteBombs() {
-        message = "Remote detonation is not available yet.";
+        if (state != GameState.PLAYING || currentGame == null) {
+            return;
+        }
+        message = currentGame.detonateRemoteBombs()
+            ? ""
+            : "No active Remote Bombs to detonate.";
     }
 
     @Override

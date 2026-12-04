@@ -6,18 +6,22 @@ import java.util.List;
 import java.util.Objects;
 import java.util.Set;
 import java.util.random.RandomGenerator;
+import java.util.IdentityHashMap;
+import java.util.Map;
 import nangorblast.block.Block;
 import nangorblast.block.DestructibleBlock;
 import nangorblast.player.Player;
 import nangorblast.map.GameMap;
 import nangorblast.enemy.Enemy;
 import nangorblast.enemy.NormalEnemy;
+import nangorblast.enemy.BossEnemy;
 import nangorblast.enemy.Draco;
 import nangorblast.enemy.PatrolMovement;
 import nangorblast.enemy.ChaseMovement;
 import nangorblast.bomb.Bomb;
 import nangorblast.bomb.BombType;
 import nangorblast.bomb.Explosion;
+import nangorblast.bomb.BombFactory;
 import nangorblast.powerups.PowerUp;
 import nangorblast.powerups.PowerUpType;
 import nangorblast.utils.Direction;
@@ -33,6 +37,11 @@ public class Game {
     private static final int DRACO_SCORE = 500;
     private final List<Bomb> bomb = new ArrayList<>();
     private final List<Explosion> explosions = new ArrayList<>();
+    private final Map<Explosion, Long> explosionIds = new IdentityHashMap<>();
+    private final Map<Explosion, Set<Enemy>> explosionEnemyHits = new IdentityHashMap<>();
+    private final Map<Explosion, Integer> explosionBossDamage = new IdentityHashMap<>();
+    private long nextExplosionId = 1L;
+    private final RandomGenerator random = RandomGenerator.getDefault();
     private final List<PowerUp> powerUps = new ArrayList<>();
     private int score;
     private double remainingTime;
@@ -65,6 +74,30 @@ public class Game {
                 enemy.update(dt);
             }
         }
+        updateBombs(dt);
+    }
+
+    private void updateBombs(double dt) {
+        for (Explosion explosion : explosions) {
+            explosion.tick(dt);
+        }
+        explosions.removeIf(e -> !e.isActive());
+        explosionIds.keySet().removeIf(e -> !e.isActive());
+        explosionEnemyHits.keySet().removeIf(e -> !e.isActive());
+        explosionBossDamage.keySet().removeIf(e -> !e.isActive());
+        ArrayDeque<Bomb> ready = new ArrayDeque<>();
+        for (Bomb b : bomb) {
+            if (!b.isActive()) {
+                continue;
+            }
+            b.tick(dt);
+            if (b.isReadyToExplode()) {
+                ready.add(b);
+            }
+        }
+        triggerBombs(ready);
+        checkExplosionEnemyDamage();
+        checkExplosionDamage();
     }
 
     public void updatePlayerTimers(double dt) {
@@ -98,7 +131,10 @@ public class Game {
 
     void completePlayerMove(Position destination, Direction direction) {
         player.moveTo(destination, direction);
-        collectPowerUpAt(destination);
+        checkExplosionDamage();
+        if (player.getPosition().equals(destination)) {
+            collectPowerUpAt(destination);
+        }
     }
 
     private void collectPowerUpAt(Position position) {
@@ -204,6 +240,114 @@ public class Game {
         }
         Draco draco = new Draco(map.getBossSpawn(), DRACO_SPEED, DRACO_SCORE);
         enemies.add(draco);
+    }
+
+    public boolean placeBomb() {
+        if (player == null || player.getLives() <= 0 || respawnPending) {
+            return false;
+        }
+        Position position = player.getPosition();
+        if (!map.isWalkable(position)) {
+            return false;
+        }
+        for (Bomb existing : bomb) {
+            if (existing.isActive() && existing.occupies(position)) {
+                return false;
+            }
+        }
+        if (!player.tryReserveBombSlot()) {
+            return false;
+        }
+        try {
+            Bomb newBomb = BombFactory.of(player.getSelectedBomb()).create(position, player);
+            bomb.add(newBomb);
+            return true;
+        } catch (RuntimeException e) {
+            player.releaseBombSlot();
+            throw e;
+        }
+    }
+
+    public boolean detonateRemoteBombs() {
+        ArrayDeque<Bomb> ready = new ArrayDeque<>();
+        for (Bomb b : bomb) {
+            if (b.isActive() && b.getType() == BombType.REMOTE && b.getOwner() == player) {
+                ready.addLast(b);
+            }
+        }
+        if (ready.isEmpty()) {
+            return false;
+        }
+        triggerBombs(ready);
+        checkExplosionDamage();
+        return true;
+    }
+
+    private void triggerBombs(ArrayDeque<Bomb> queue) {
+        while (!queue.isEmpty()) {
+            Bomb current = queue.removeFirst();
+            if (!current.isActive()) {
+                continue;
+            }
+            current.deactivate();
+            current.getOwner().releaseBombSlot();
+            Explosion explosion = Explosion.spread(current, map);
+            explosions.add(explosion);
+            long activationId = nextExplosionId++;
+            explosionIds.put(explosion, activationId);
+            explosionBossDamage.put(explosion, current.getBossDamage());
+            for (Block block : explosion.getDestroyedBlocks()) {
+                if (block instanceof DestructibleBlock destructible) {
+                    spawnPowerUpFromBlock(block.gePosition(), destructible, random);
+                }
+            }
+            for (Bomb other : bomb) {
+                if (other.isActive() && explosion.getArea().contains(other.getPosition())) {
+                    queue.addLast(other);
+                }
+            }
+        }
+        bomb.removeIf(b -> !b.isActive());
+        checkExplosionEnemyDamage();
+    }
+
+    private void checkExplosionDamage() {
+        if (player == null || player.getLives() <= 0) {
+            return;
+        }
+        for (Explosion explosion : explosions) {
+            if (explosion.covers(player.getPosition())) {
+                Long id = explosionIds.get(explosion);
+                if (id != null) {
+                    applyPlayerDamage(id);
+                }
+            }
+        }
+    }
+
+    private void checkExplosionEnemyDamage() {
+        for (Explosion explosion : explosions) {
+            if (!explosion.isActive()) {
+                continue;
+            }
+            Set<Enemy> hitEnemies = explosionEnemyHits.computeIfAbsent(explosion, e -> new HashSet<>());
+            for (Enemy enemy : enemies) {
+                if (!enemy.isAlive()) {
+                    continue;
+                }
+                if (!explosion.covers(enemy.getPosition())) {
+                    continue;
+                }
+                if (!hitEnemies.add(enemy)) {
+                    continue;
+                }
+                int damage = enemy instanceof BossEnemy ? explosionBossDamage.getOrDefault(explosion, 1) : 1;
+                enemy.takeDamage(damage);
+                if (!enemy.isAlive()) {
+                    score += enemy.getScoreValue();
+                }
+            }
+        }
     }
 
     public void handleNormalEnemyContact() {
