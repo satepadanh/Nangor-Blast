@@ -13,9 +13,17 @@ public class GameLoop {
         this.gameActions = Objects.requireNonNull(gameActions, "gameActions");
     }
 
-    public void tick(Runnable updateGame) {
-        GameState previousState = gameActions.getState();
+    public void readInput() {
         input.readInput();
+    }
+
+    public void tick(Runnable updateGame) {
+        readInput();
+        tickQueuedInput(updateGame);
+    }
+
+    public void tickQueuedInput(Runnable updateGame) {
+        GameState previousState = gameActions.getState();
         input.handleInput();
         if (previousState == GameState.PLAYING && gameActions.getState() == GameState.PLAYING) {
             updateGame.run();
