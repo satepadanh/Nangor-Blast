@@ -141,12 +141,7 @@ public class GameRenderer {
         }
         for (Position position : positions) {
             if (position != null) {
-                placeSymbol(
-                    frame,
-                    position.getX(),
-                    position.getY(),
-                    symbol
-                );
+                placeSymbol(frame, position.getX(), position.getY(), symbol);
             }
         }
     }
