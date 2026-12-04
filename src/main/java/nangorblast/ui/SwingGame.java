@@ -29,6 +29,7 @@ import javax.swing.OverlayLayout;
 import javax.swing.SwingConstants;
 import javax.swing.SwingUtilities;
 import javax.swing.Timer;
+import javax.swing.JLayeredPane;
 import nangorblast.core.GameLoop;
 import nangorblast.core.GameManager;
 import nangorblast.core.GameState;
@@ -117,7 +118,7 @@ public final class SwingGame {
         return centered(text);
     }
 
-    private JPanel game() {
+    private JLayeredPane game() {
         JPanel play = new JPanel(new BorderLayout(0, 8));
         play.setBackground(BACKGROUND);
         JPanel top = new JPanel(new BorderLayout(8, 0));
@@ -136,14 +137,18 @@ public final class SwingGame {
                 spriteLabel('s', "Speed Up"), spriteLabel('r', "Detonator"), spriteLabel('h', "Heart")));
         play.add(legend, BorderLayout.SOUTH);
 
-        JPanel layers = new JPanel();
-        layers.setLayout(new OverlayLayout(layers));
-        pause.setAlignmentX(Component.CENTER_ALIGNMENT);
-        pause.setAlignmentY(Component.CENTER_ALIGNMENT);
-        play.setAlignmentX(Component.CENTER_ALIGNMENT);
-        play.setAlignmentY(Component.CENTER_ALIGNMENT);
-        layers.add(pause);
-        layers.add(play);
+        JLayeredPane layers = new JLayeredPane() {
+            @Override
+            public void doLayout() {
+                int width = getWidth();
+                int height = getHeight();
+                play.setBounds(0, 0, width, height);
+                pause.setBounds(0, 0, width, height);
+            }
+        };
+        layers.setPreferredSize(play.getPreferredSize());
+        layers.add(play, JLayeredPane.DEFAULT_LAYER);
+        layers.add(pause, JLayeredPane.PALETTE_LAYER);
         return layers;
     }
 
