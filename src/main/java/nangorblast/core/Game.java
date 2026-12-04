@@ -48,6 +48,8 @@ public class Game {
     private double movementCooldown;
     private boolean respawnPending;
     private long nextEnemyContactId = -1L;
+    private boolean winBonusAwarded = false;
+    private long nextBossContactId = -1_000_000L;
 
     public Game() {
     }
@@ -70,7 +72,7 @@ public class Game {
             return;
         }
         for (Enemy enemy : enemies) {
-            if (enemy instanceof NormalEnemy && enemy.isAlive()) {
+            if (enemy.isAlive()) {
                 enemy.update(dt);
             }
         }
@@ -90,9 +92,21 @@ public class Game {
             if (!b.isActive()) {
                 continue;
             }
+            boolean hitByExplosion = false;
+            for (Explosion explosion : explosions) {
+                if (explosion.isActive()
+                        && explosion.covers(b.getPosition())) {
+                    hitByExplosion = true;
+                    break;
+                }
+            }
+            if (hitByExplosion) {
+                ready.addLast(b);
+                continue;
+            }
             b.tick(dt);
             if (b.isReadyToExplode()) {
-                ready.add(b);
+                ready.addLast(b);
             }
         }
         triggerBombs(ready);
@@ -119,6 +133,12 @@ public class Game {
         for (Enemy enemy : enemies) {
             if (enemy instanceof NormalEnemy && enemy.isAlive() && destination.equals(enemy.getPosition())) {
                 handleNormalEnemyContact();
+                return;
+            }
+        }
+        for (Enemy enemy : enemies) {
+            if (enemy instanceof BossEnemy && enemy.isAlive() && destination.equals(enemy.getPosition())) {
+                applyPlayerDamage(nextBossContactId--);
                 return;
             }
         }
@@ -239,6 +259,7 @@ public class Game {
             enemies.add(enemy);
         }
         Draco draco = new Draco(map.getBossSpawn(), DRACO_SPEED, DRACO_SCORE);
+        draco.setGame(this);
         enemies.add(draco);
     }
 
@@ -338,6 +359,10 @@ public class Game {
                 if (!explosion.covers(enemy.getPosition())) {
                     continue;
                 }
+                if (enemy instanceof BossEnemy boss
+                        && !boss.isVulnerable()) {
+                    continue;
+                }
                 if (!hitEnemies.add(enemy)) {
                     continue;
                 }
@@ -348,6 +373,31 @@ public class Game {
                 }
             }
         }
+    }
+
+    public boolean hasCompletedMap() {
+        if (player == null || map == null || player.getLives() <= 0 || remainingTime <= 0) {
+            return false;
+        }
+        if (!player.getPosition().equals(map.getExitPosition())) {
+            return false;
+        }
+        for (Enemy enemy : enemies) {
+            if (enemy.isAlive()) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    public void awardWinBonus() {
+        if (winBonusAwarded || !hasCompletedMap()) {
+            return;
+        }
+        int lifeBonus = player.getLives() * 100;
+        int timeBonus = (int) Math.floor(remainingTime) * 10;
+        score += lifeBonus + timeBonus;
+        winBonusAwarded = true;
     }
 
     public void handleNormalEnemyContact() {

@@ -155,12 +155,19 @@ public class GameManager implements GameActions {
     }
 
     public void update(double dt) {
-        if (state == GameState.PLAYING && currentGame != null) {
-            currentGame.update(dt);
-            if (currentGame.getPlayer().getLives() == 0 || currentGame.getRemainingTime() == 0) {
-                state = GameState.LOSE;
-                message = "";
-            }
+        if (state != GameState.PLAYING || currentGame == null) {
+            return;
+        }
+        currentGame.update(dt);
+        if (currentGame.getPlayer().getLives() <= 0 || currentGame.getRemainingTime() <= 0) {
+            state = GameState.LOSE;
+            message = "";
+            return;
+        }
+        if (currentGame.hasCompletedMap()) {
+            currentGame.awardWinBonus();
+            state = GameState.WIN;
+            message = "";
         }
     }
 
