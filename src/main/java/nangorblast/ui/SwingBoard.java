@@ -26,10 +26,15 @@ final class SwingBoard extends JPanel {
     private Game renderedGame;
     private GameRenderer renderer;
     private int lastLives;
+    private boolean playerFacesLeft;
 
     SwingBoard() {
         setBackground(new Color(0x132922));
         setPreferredSize(new Dimension(616, 440));
+    }
+
+    BufferedImage sprite(char symbol) {
+        return sprites.get(symbol);
     }
 
     void showGame(Game game, double elapsed) {
@@ -37,9 +42,15 @@ final class SwingBoard extends JPanel {
             renderedGame = game;
             renderer = new GameRenderer(game);
             actors.clear();
+            playerFacesLeft = false;
         }
 
         var player = game.getPlayer();
+        switch (player.getDirection()) {
+            case LEFT -> playerFacesLeft = true;
+            case RIGHT -> playerFacesLeft = false;
+            case UP, DOWN -> { }
+        }
         if (lastLives > player.getLives()) {
             actors.remove(player);
         }
@@ -56,8 +67,12 @@ final class SwingBoard extends JPanel {
         }
         actors = nextActors;
 
+        List<Position> explosionPositions = game.getExplosions().stream()
+                .filter(explosion -> explosion.isActive())
+                .flatMap(explosion -> explosion.getArea().stream())
+                .toList();
         frame = renderer.buildFrame(renderer.createBaseGrid(game.getMap()), null, List.of(), null,
-                List.of(), List.of(), game.getPowerUps());
+                List.of(), explosionPositions, game.getPowerUps());
         for (var bomb : game.getBombs()) {
             Position position = bomb.getPosition();
             BombType type = bomb.getType();
@@ -113,10 +128,14 @@ final class SwingBoard extends JPanel {
             for (int x = 0; x < columns; x++) {
                 int pixelX = left + x * size;
                 int pixelY = top + y * size;
-                BufferedImage tile = sprites.get(frame[y][x]);
+                char symbol = frame[y][x];
+                BufferedImage tile = sprite(symbol);
+                boolean terrain = ".#DRX".indexOf(symbol) >= 0;
+                if (!terrain) {
+                    g.drawImage(sprite('.'), pixelX, pixelY, size, size, null);
+                }
                 if (tile == null) {
-                    g.drawImage(sprites.get('.'), pixelX, pixelY, size, size, null);
-                    drawMarker(g, frame[y][x], pixelX, pixelY, size);
+                    drawMarker(g, symbol, pixelX, pixelY, size);
                 } else {
                     g.drawImage(tile, pixelX, pixelY, size, size, null);
                 }
@@ -136,7 +155,12 @@ final class SwingBoard extends JPanel {
         double stepLift = Math.sin(progress * Math.PI) * size * 0.045;
         int pixelX = left + (int) Math.round(x * size);
         int pixelY = top + (int) Math.round(y * size - stepLift);
-        g.drawImage(sprites.get(actor.symbol), pixelX, pixelY, size, size, null);
+        BufferedImage sprite = sprites.get(actor.symbol);
+        if (actor.symbol == 'P' && playerFacesLeft) {
+            g.drawImage(sprite, pixelX + size, pixelY, -size, size, null);
+        } else {
+            g.drawImage(sprite, pixelX, pixelY, size, size, null);
+        }
     }
 
     private static void drawMarker(Graphics2D g, char symbol, int x, int y, int size) {
@@ -160,15 +184,6 @@ final class SwingBoard extends JPanel {
 
         static Marker from(char tile) {
             return switch (tile) {
-                case 'o' -> new Marker(new Color(0xB6C0CB), DARK, "N");
-                case 'O' -> new Marker(new Color(0xF7AC59), DARK, "P+");
-                case '@' -> new Marker(new Color(0xCD9CE8), DARK, "RM");
-                case '+' -> new Marker(new Color(0x7CD4DF), DARK, "+B");
-                case 'f' -> new Marker(new Color(0xF4A472), DARK, "+F");
-                case 's' -> new Marker(new Color(0xB6E8A0), DARK, "+S");
-                case 'r' -> new Marker(new Color(0xDDD092), DARK, "RD");
-                case 'h' -> new Marker(new Color(0xF5B1BF), DARK, "+H");
-                case '*' -> new Marker(new Color(0xF79445), DARK, "*");
                 case '!' -> new Marker(new Color(0xF6DC62), DARK, "!");
                 default -> new Marker(FLOOR, DARK, "");
             };

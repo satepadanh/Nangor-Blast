@@ -9,6 +9,7 @@ import java.awt.Font;
 import java.awt.Graphics;
 import java.awt.GraphicsEnvironment;
 import java.awt.GridBagLayout;
+import java.awt.Image;
 import java.awt.event.ActionEvent;
 import java.awt.event.KeyEvent;
 import java.awt.event.WindowAdapter;
@@ -19,6 +20,7 @@ import javax.swing.AbstractAction;
 import javax.swing.BorderFactory;
 import javax.swing.JButton;
 import javax.swing.JComponent;
+import javax.swing.ImageIcon;
 import javax.swing.JFrame;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
@@ -126,8 +128,10 @@ public final class SwingGame {
 
         JPanel legend = stack();
         legend.add(label("Wood Breakable   Purple Reinforced   Gold Door Exit   Blue Cloak Player", 12));
-        legend.add(label("N Normal   P+ Pumped   RM Remote   * Blast   ! Danger", 12));
-        legend.add(label("+B Bomb Up   +F Fire Up   +S Speed Up   RD Detonator   +H Heart", 12));
+        legend.add(legendRow(spriteLabel('o', "Normal"), spriteLabel('O', "Pumped"),
+                spriteLabel('@', "Remote Bomb"), spriteLabel('*', "Blast"), label("! Danger", 12)));
+        legend.add(legendRow(spriteLabel('+', "Bomb Up"), spriteLabel('f', "Fire Up"),
+                spriteLabel('s', "Speed Up"), spriteLabel('r', "Detonator"), spriteLabel('h', "Heart")));
         play.add(legend, BorderLayout.SOUTH);
 
         JPanel layers = new JPanel();
@@ -139,6 +143,22 @@ public final class SwingGame {
         layers.add(pause);
         layers.add(play);
         return layers;
+    }
+
+    private JPanel legendRow(JLabel... entries) {
+        JPanel row = new JPanel(new FlowLayout(FlowLayout.CENTER, 12, 0));
+        row.setOpaque(false);
+        for (JLabel entry : entries) {
+            row.add(entry);
+        }
+        return row;
+    }
+
+    private JLabel spriteLabel(char symbol, String text) {
+        JLabel entry = label(text, 12);
+        Image icon = board.sprite(symbol).getScaledInstance(22, 22, Image.SCALE_REPLICATE);
+        entry.setIcon(new ImageIcon(icon));
+        return entry;
     }
 
     private JPanel pauseOverlay() {
@@ -228,11 +248,6 @@ public final class SwingGame {
         double elapsed = (now - lastTick) / 1_000_000_000.0;
         lastTick = now;
         GameState before = manager.getState();
-        if (manager.getState() == GameState.MENU && manager.isShowingHelp()
-                && Integer.valueOf(ESCAPE).equals(keys.peek())) {
-            keys.remove();
-            manager.returnToMenu();
-        }
         loop.tick(() -> manager.update(elapsed));
         if (!manager.isRunning()) {
             timer.stop();
