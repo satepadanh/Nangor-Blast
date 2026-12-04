@@ -87,6 +87,15 @@ public class GameRenderer {
     public void renderMap(GameMap map, Position playerPosition, List<Position> enemyPositions, Position bossPosition, List<Position> bombPositions, List<Position> explosionPositions, List<PowerUp> powerUps) {
         char[][] baseGrid = createBaseGrid(map);
         char[][] frame = buildFrame(baseGrid, playerPosition, enemyPositions, bossPosition, bombPositions, explosionPositions, powerUps);
+        for (Bomb b : game.getBombs()) {
+            if (!b.isActive()) {
+                continue;
+            }
+            Position p = b.getPosition();
+            if (map.inBounds(p) && frame[p.getY()][p.getX()] == 'o') {
+                frame[p.getY()][p.getX()] = b.getSymbol();
+            }
+        }
         renderMap(frame);
     }
 
@@ -95,6 +104,7 @@ public class GameRenderer {
             return;
         }
         renderHUD(game.getPlayer().getLives(), game.getScore(), game.getRemainingTime(), game.getPlayer().getActiveBombs(), game.getPlayer().getBombCapacity());
+        System.out.println("Selected Bomb: " + game.getPlayer().getSelectedBomb().getDisplayName());
     }
 
     public void renderHUD(int lives, int score, double remainingTime, int activeBombs, int bombCapacity) {
@@ -123,7 +133,7 @@ public class GameRenderer {
                 return 5;
             case 'E':
                 return 4;
-            case 'o':
+            case 'o', 'O', '@':
                 return 3;
             case '+', 'f', 's', 'r', 'h':
                 return 2;
