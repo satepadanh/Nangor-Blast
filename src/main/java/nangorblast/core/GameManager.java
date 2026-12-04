@@ -40,6 +40,18 @@ public class GameManager implements GameActions {
         return running;
     }
 
+    public Game getCurrentGame() {
+        return currentGame;
+    }
+
+    public boolean isShowingHelp() {
+        return showingHelp;
+    }
+
+    public String getMessage() {
+        return message;
+    }
+
     @Override
     public void startGame() {
         if (state == GameState.MENU) {
@@ -64,6 +76,11 @@ public class GameManager implements GameActions {
         } catch (InvalidMapException exception) {
             message = exception.getMessage();
         }
+    }
+
+    @Override
+    public boolean isShowingHelp() {
+        return showingHelp;
     }
 
     @Override
@@ -146,8 +163,9 @@ public class GameManager implements GameActions {
             case MENU -> {
                 if (showingHelp) {
                     menu.showHowToPlay();
+                } else {
+                    menu.showMainMenu();
                 }
-                menu.showMainMenu();
                 System.out.println();
             }
             case PLAYING -> renderer.render();

@@ -39,8 +39,9 @@ public class InputHandler {
                 return;
             }
             GameState state = game.getState();
+            boolean showingHelp = game.isShowingHelp();
             switch (state) {
-                case MENU -> handleMenuKey(key);
+                case MENU -> handleMenuKey(key, showingHelp);
                 case PLAYING -> handlePlayingKey(key);
                 case PAUSED -> handlePausedKey(key);
                 case WIN, LOSE -> {
@@ -49,14 +50,22 @@ public class InputHandler {
                     }
                 }
             }
-            if (game.getState() != state || (state == GameState.PAUSED && key == 'r')) {
+            if (game.getState() != state || game.isShowingHelp() != showingHelp
+                    || (state == GameState.PAUSED && key == 'r')) {
                 pendingKeys.clear();
                 return;
             }
         }
     }
 
-    private void handleMenuKey(int key) {
+    private void handleMenuKey(int key, boolean showingHelp) {
+        if (showingHelp) {
+            if (key == ESCAPE) {
+                game.returnToMenu();
+            }
+            return;
+        }
+
         switch (key) {
             case '1' -> game.startGame();
             case '2' -> game.showHowToPlay();
