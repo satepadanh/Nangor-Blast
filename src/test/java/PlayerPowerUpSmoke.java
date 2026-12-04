@@ -1,8 +1,8 @@
 import java.io.ByteArrayOutputStream;
 import java.io.PrintStream;
 import java.util.Random;
-import nangorblast.bomb.Bomb;
 import nangorblast.bomb.BombType;
+import nangorblast.bomb.NormalBomb;
 import nangorblast.core.Game;
 import nangorblast.core.GameManager;
 import nangorblast.core.GameState;
@@ -14,13 +14,6 @@ import nangorblast.utils.Position;
 public class PlayerPowerUpSmoke {
     private static final String MAP = "config/greeen_garden.txt";
 
-    private static final class ActiveBomb extends Bomb {
-        ActiveBomb(Position tile) {
-            position = tile;
-            active = true;
-        }
-    }
-
     public static void main(String[] args) throws Exception {
         testRespawn();
         testRemoteAndRestart();
@@ -31,7 +24,7 @@ public class PlayerPowerUpSmoke {
         Game game = new Game(new MapLoader().loadFromFile(MAP), 4.0);
         var player = game.getPlayer();
         Position spawn = player.getPosition();
-        game.getBombs().add(new ActiveBomb(spawn));
+        game.getBombs().add(new NormalBomb(spawn, player));
         player.applyPowerUp(PowerUpType.BOMB_UP);
 
         check(game.applyPlayerDamage(42), "First damage should be accepted");
@@ -64,11 +57,11 @@ public class PlayerPowerUpSmoke {
         check(manager.getState() == GameState.PLAYING, "Restart should start a playing session");
         manager.selectBomb(BombType.REMOTE);
         String frame = render(manager);
-        check(frame.contains("Selected bomb: NORMAL") && frame.contains("Pick up the Remote Detonator first."),
+        check(frame.contains("Selected Bomb: Normal Bomb") && frame.contains("Pick up the Remote Detonator first."),
                 "Restart should restore Normal and lock Remote");
         manager.movePlayer(Direction.RIGHT);
         manager.selectBomb(BombType.REMOTE);
-        check(render(manager).contains("Selected bomb: REMOTE"), "Detonator should be collectible again after restart");
+        check(render(manager).contains("Selected Bomb: Remote Bomb"), "Detonator should be collectible again after restart");
         System.out.println("PASS: guaranteed pickup, Remote unlock, restart reset");
     }
 

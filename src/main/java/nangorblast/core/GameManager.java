@@ -45,6 +45,7 @@ public class GameManager implements GameActions {
         return currentGame;
     }
 
+    @Override
     public boolean isShowingHelp() {
         return showingHelp;
     }
@@ -159,6 +160,10 @@ public class GameManager implements GameActions {
             currentGame.update(dt);
             if (currentGame.getPlayer().getLives() == 0 || currentGame.getRemainingTime() == 0) {
                 state = GameState.LOSE;
+                message = "";
+            } else if (currentGame.hasWon()) {
+                currentGame.awardWinBonus();
+                state = GameState.WIN;
                 message = "";
             }
         }

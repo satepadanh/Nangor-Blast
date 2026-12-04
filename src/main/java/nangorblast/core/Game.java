@@ -40,6 +40,8 @@ public class Game {
     private final Map<Explosion, Long> explosionIds = new IdentityHashMap<>();
     private final Map<Explosion, Set<Enemy>> explosionEnemyHits = new IdentityHashMap<>();
     private final Map<Explosion, Integer> explosionBossDamage = new IdentityHashMap<>();
+    private final Map<Explosion, Player> explosionSlotOwners = new IdentityHashMap<>();
+    private final Set<Bomb> reservedBombs = new HashSet<>();
     private long nextExplosionId = 1L;
     private final RandomGenerator random = RandomGenerator.getDefault();
     private final List<PowerUp> powerUps = new ArrayList<>();
@@ -80,6 +82,12 @@ public class Game {
     private void updateBombs(double dt) {
         for (Explosion explosion : explosions) {
             explosion.tick(dt);
+            if (!explosion.isActive()) {
+                Player owner = explosionSlotOwners.remove(explosion);
+                if (owner != null) {
+                    owner.releaseBombSlot();
+                }
+            }
         }
         explosions.removeIf(e -> !e.isActive());
         explosionIds.keySet().removeIf(e -> !e.isActive());
@@ -91,7 +99,7 @@ public class Game {
                 continue;
             }
             b.tick(dt);
-            if (b.isReadyToExplode()) {
+            if (b.isReadyToExplode() || explosions.stream().anyMatch(e -> e.covers(b.getPosition()))) {
                 ready.add(b);
             }
         }
@@ -247,13 +255,8 @@ public class Game {
             return false;
         }
         Position position = player.getPosition();
-        if (!map.isWalkable(position)) {
+        if (!map.isWalkable(position) || isOccupied(position)) {
             return false;
-        }
-        for (Bomb existing : bomb) {
-            if (existing.isActive() && existing.occupies(position)) {
-                return false;
-            }
         }
         if (!player.tryReserveBombSlot()) {
             return false;
@@ -261,6 +264,7 @@ public class Game {
         try {
             Bomb newBomb = BombFactory.of(player.getSelectedBomb()).create(position, player);
             bomb.add(newBomb);
+            reservedBombs.add(newBomb);
             return true;
         } catch (RuntimeException e) {
             player.releaseBombSlot();
@@ -290,9 +294,11 @@ public class Game {
                 continue;
             }
             current.deactivate();
-            current.getOwner().releaseBombSlot();
             Explosion explosion = Explosion.spread(current, map);
             explosions.add(explosion);
+            if (reservedBombs.remove(current)) {
+                explosionSlotOwners.put(explosion, current.getOwner());
+            }
             long activationId = nextExplosionId++;
             explosionIds.put(explosion, activationId);
             explosionBossDamage.put(explosion, current.getBossDamage());
@@ -338,11 +344,16 @@ public class Game {
                 if (!explosion.covers(enemy.getPosition())) {
                     continue;
                 }
-                if (!hitEnemies.add(enemy)) {
+                if (hitEnemies.contains(enemy)) {
                     continue;
                 }
                 int damage = enemy instanceof BossEnemy ? explosionBossDamage.getOrDefault(explosion, 1) : 1;
+                int previousHealth = enemy.getHealth();
                 enemy.takeDamage(damage);
+                if (enemy.getHealth() == previousHealth) {
+                    continue;
+                }
+                hitEnemies.add(enemy);
                 if (!enemy.isAlive()) {
                     score += enemy.getScoreValue();
                 }
@@ -352,6 +363,15 @@ public class Game {
 
     public void handleNormalEnemyContact() {
         applyPlayerDamage(nextEnemyContactId--);
+    }
+
+    boolean hasWon() {
+        return !respawnPending && player.getPosition().equals(map.getExitPosition())
+                && !enemies.isEmpty() && enemies.stream().noneMatch(Enemy::isAlive);
+    }
+
+    void awardWinBonus() {
+        score += 100 * player.getLives() + 10 * (int) Math.ceil(remainingTime);
     }
 
     public Player getPlayer() {
