@@ -40,6 +40,18 @@ public class GameManager implements GameActions {
         return running;
     }
 
+    public Game getCurrentGame() {
+        return currentGame;
+    }
+
+    public boolean isShowingHelp() {
+        return showingHelp;
+    }
+
+    public String getMessage() {
+        return message;
+    }
+
     @Override
     public void startGame() {
         if (state == GameState.MENU) {

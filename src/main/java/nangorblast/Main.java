@@ -5,6 +5,7 @@ import java.io.UncheckedIOException;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
+import java.util.Arrays;
 import com.googlecode.lanterna.terminal.DefaultTerminalFactory;
 import com.googlecode.lanterna.terminal.Terminal;
 import nangorblast.core.GameActions;
@@ -12,9 +13,14 @@ import nangorblast.core.GameLoop;
 import nangorblast.core.GameManager;
 import nangorblast.input.InputHandler;
 import nangorblast.input.TerminalInput;
+import nangorblast.ui.SwingGame;
 
 public class Main {
   public static void main(String[] args) {
+    if (Arrays.asList(args).contains("--gui")) {
+      SwingGame.launch();
+      return;
+    }
     GameManager manager = new GameManager();
     try (Terminal terminal = new DefaultTerminalFactory().setForceTextTerminal(true).createTerminal()) {
       terminal.enterPrivateMode();
